@@ -20,7 +20,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -53,7 +52,7 @@ jobs:
                   <category android:name="android.intent.category.BROWSABLE" />
                   <data android:scheme="com.roohu.clouddrive" />
               </intent-filter>"""
-              s = s.replace("</activity>", intent + "\\n            </activity>", 1)
+              s = s.replace("</activity>", intent + chr(10) + "            </activity>", 1)
               p.write_text(s)
           PY
 
