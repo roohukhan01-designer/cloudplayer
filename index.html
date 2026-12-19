@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Roohu Cloud Player</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--night:#0e1022;--ink:#171a33;--amber:#ffb23e;--cyan:#5be7ff;--paper:#f1ecff;--mute:#9aa0c4}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--night);color:var(--paper);font-family:"Trebuchet MS",system-ui,sans-serif}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+#splash{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 38%,#242a5a 0,var(--night) 62%);transition:opacity .7s,visibility .7s}
+#splash.off{opacity:0;visibility:hidden}
+.beam{position:absolute;top:0;left:50%;width:240px;height:60%;transform:translateX(-50%);background:linear-gradient(180deg,rgba(255,178,62,.28),transparent);clip-path:polygon(42% 0,58% 0,100% 100%,0 100%);animation:fl .15s steps(2) infinite}
+@keyframes fl{50%{opacity:.8}}
+.made{font-size:13px;letter-spacing:.35em;color:var(--mute);margin-bottom:14px;opacity:0;animation:in .8s .2s forwards}
+.logo{display:flex;gap:4px;font-size:68px;font-weight:900;letter-spacing:.04em}
+.logo span{opacity:0;transform:scale(1.8);color:var(--amber);text-shadow:0 0 18px rgba(255,178,62,.9),0 0 50px rgba(255,178,62,.5);animation:pop .55s forwards}
+.logo span:nth-child(1){animation-delay:.5s}.logo span:nth-child(2){animation-delay:.75s}.logo span:nth-child(3){animation-delay:1s}.logo span:nth-child(4){animation-delay:1.25s}.logo span:nth-child(5){animation-delay:1.5s}
+@keyframes pop{to{opacity:1;transform:none;color:var(--paper);text-shadow:0 0 14px rgba(91,231,255,.8),0 0 40px rgba(91,231,255,.4)}}
+@keyframes in{to{opacity:1}}
+.sub{margin-top:16px;font-size:15px;color:var(--mute);opacity:0;animation:in .8s 2s forwards}
+.bar{position:absolute;bottom:12%;width:56%;max-width:260px;height:4px;border-radius:4px;background:#2a2f5c;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--amber),var(--cyan));animation:ld 3s .3s forwards}
+@keyframes ld{to{width:100%}}
+.foot{position:absolute;bottom:6%;font-size:12px;color:var(--mute)}
+#app{display:none;flex-direction:column;height:100%}
+header{padding:calc(env(safe-area-inset-top) + 14px) 16px 10px;display:flex;align-items:center;gap:10px;background:var(--ink)}
+header h1{font-size:18px;flex:1}
+header h1 b{color:var(--amber)}
+.btn{background:var(--amber);color:#1b1300;padding:11px 18px;border-radius:10px;font-weight:700}
+.ghost{background:#262b57;color:var(--paper)}
+.tabs{display:flex;background:var(--ink);border-bottom:1px solid #2a2f5c}
+.tabs button{flex:1;padding:12px;background:none;color:var(--mute);border-bottom:3px solid transparent}
+.tabs button.on{color:var(--paper);border-color:var(--amber)}
+#crumb{padding:10px 16px;font-size:13px;color:var(--mute)}
+#list{flex:1;overflow:auto;padding:4px 12px 20px}
+.row{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:var(--ink);margin-bottom:8px;width:100%;text-align:left}
+.ic{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-size:20px;background:#262b57;flex:none}
+.row.v .ic{background:var(--amber);color:#1b1300}
+.nm{flex:1;min-width:0}.nm div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nm small{color:var(--mute)}
+.pad{padding:22px 18px;line-height:1.55;font-size:15px;overflow:auto}
+.pad ol{padding-left:20px;margin:10px 0}.pad li{margin:6px 0}
+.pad code{background:#262b57;padding:2px 6px;border-radius:5px;word-break:break-all}
+input{width:100%;padding:13px;border-radius:10px;border:1px solid #3a4080;background:var(--night);color:var(--paper);font:inherit;margin:8px 0 12px}
+.empty{text-align:center;color:var(--mute);padding:40px 20px}
+#player{position:fixed;inset:0;z-index:50;background:#000;display:none;flex-direction:column}
+#player video{flex:1;width:100%;min-height:0}
+#pbar{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;background:#000}
+#pbar span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+#perr{color:#ff8a8a;padding:12px;text-align:center;display:none}
+.soon{opacity:.6}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important}}
+</style></head><body>
+
+<div id="splash">
+  <div class="beam"></div>
+  <div class="made">MADE BY</div>
+  <div class="logo"><span>R</span><span>O</span><span>O</span><span>H</span><span>U</span></div>
+  <div class="sub">Your cloud videos, one player</div>
+  <div class="bar"><i></i></div>
+  <div class="foot">Designed &amp; built by Roohu</div>
+</div>
+
+<div id="app">
+  <header><h1><b>Roohu</b> Cloud Player</h1><button class="btn ghost" id="out" style="display:none">Log out</button></header>
+  <div id="main" style="flex:1;display:flex;flex-direction:column;min-height:0"></div>
+</div>
+
+<div id="player">
+  <div id="pbar"><button class="btn ghost" id="pback">Back</button><span id="ptitle"></span></div>
+  <video id="vid" controls playsinline></video>
+  <div id="perr"></div>
+</div>
+
+<script>
+const REDIRECT='com.roohu.clouddrive:/oauth2redirect';
+const SCOPE='https://www.googleapis.com/auth/drive.readonly';
+const $=s=>document.querySelector(s);
+const P=()=>window.Capacitor&&window.Capacitor.Plugins||{};
+const ls={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+let tab='folders',stack=[{id:'root',name:'My Drive'}],items=[],next=null,busy=false;
+
+setTimeout(()=>{$('#splash').classList.add('off');},3700);
+$('#app').style.display='flex';
+
+/* ---------- login (Google, PKCE) ---------- */
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+async function login(){
+  const cid=ls.get('cid');
+  const ver=b64(crypto.getRandomValues(new Uint8Array(48)));
+  const ch=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)));
+  ls.set('ver',ver);
+  const u='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:cid,redirect_uri:REDIRECT,response_type:'code',scope:SCOPE,code_challenge:ch,code_challenge_method:'S256',access_type:'offline',prompt:'consent'});
+  if(P().Browser)P().Browser.open({url:u});else location.href=u;
+}
+async function tokenCall(body){
+  const r=await fetch('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(body).toString()});
+  const j=typeof r.json==='function'?await r.json():r;
+  if(j.error)throw new Error(j.error_description||j.error);
+  return j;
+}
+async function gotCode(code){
+  try{
+    const j=await tokenCall({client_id:ls.get('cid'),code,code_verifier:ls.get('ver'),redirect_uri:REDIRECT,grant_type:'authorization_code'});
+    ls.set('tok',{a:j.access_token,r:j.refresh_token,e:Date.now()+(j.expires_in-60)*1000});
+    load(true);
+  }catch(e){alert('Login failed: '+e.message);render();}
+}
+async function token(){
+  const t=ls.get('tok');if(!t)throw new Error('no login');
+  if(Date.now()<t.e)return t.a;
+  const j=await tokenCall({client_id:ls.get('cid'),refresh_token:t.r,grant_type:'refresh_token'});
+  t.a=j.access_token;t.e=Date.now()+(j.expires_in-60)*1000;ls.set('tok',t);return t.a;
+}
+if(P().App){
+  P().App.addListener('appUrlOpen',e=>{
+    if(!e.url||e.url.indexOf('com.roohu.clouddrive:')!==0)return;
+    P().Browser&&P().Browser.close().catch(()=>{});
+    const q=new URL(e.url.replace('com.roohu.clouddrive:/','http://x/'));
+    const c=q.searchParams.get('code');
+    if(c)gotCode(c);else{alert('Login stopped: '+(q.searchParams.get('error')||'no code'));}
+  });
+  P().App.addListener('backButton',()=>{
+    if($('#player').style.display==='flex')return closePlayer();
+    if(tab==='folders'&&stack.length>1){stack.pop();load(true);return;}
+    P().App.exitApp();
+  });
+}
+
+/* ---------- Drive ---------- */
+async function load(reset){
+  if(busy)return;busy=true;
+  if(reset){items=[];next=null;}
+  render();
+  try{
+    const f=stack[stack.length-1];
+    const q=tab==='folders'
+      ?`'${f.id}' in parents and trashed=false and (mimeType='application/vnd.google-apps.folder' or mimeType contains 'video/')`
+      :`trashed=false and mimeType contains 'video/'`;
+    const p=new URLSearchParams({q,pageSize:'100',orderBy:tab==='folders'?'folder,name':'modifiedTime desc',fields:'nextPageToken,files(id,name,mimeType,size)',supportsAllDrives:'true',includeItemsFromAllDrives:'true'});
+    if(next)p.set('pageToken',next);
+    const r=await fetch('https://www.googleapis.com/drive/v3/files?'+p,{headers:{Authorization:'Bearer '+await token()}});
+    const j=typeof r.json==='function'?await r.json():r;
+    if(j.error)throw new Error(j.error.message);
+    items=items.concat(j.files||[]);next=j.nextPageToken||null;
+  }catch(e){items=[{err:e.message}];}
+  busy=false;render();
+}
+const mb=n=>n?(n/1048576>=1024?(n/1073741824).toFixed(1)+' GB':Math.round(n/1048576)+' MB'):'';
+async function play(it){
+  const v=$('#vid');$('#ptitle').textContent=it.name;$('#perr').style.display='none';
+  $('#player').style.display='flex';
+  try{v.src='https://www.googleapis.com/drive/v3/files/'+it.id+'?alt=media&access_token='+encodeURIComponent(await token());v.play().catch(()=>{});}
+  catch(e){showErr('Could not start: '+e.message);}
+}
+function showErr(m){const e=$('#perr');e.textContent=m;e.style.display='block';}
+$('#vid').addEventListener('error',()=>showErr('This video format cannot play here. MP4 (H.264) works best.'));
+function closePlayer(){const v=$('#vid');v.pause();v.removeAttribute('src');v.load();$('#player').style.display='none';}
+$('#pback').onclick=closePlayer;
+
+/* ---------- screens ---------- */
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
+function render(){
+  const m=$('#main');m.innerHTML='';const out=$('#out');
+  const cid=ls.get('cid'),tok=ls.get('tok');
+  out.style.display=tok?'block':'none';
+  if(!cid){setup(m);return;}
+  if(!tok){
+    const d=el('div','pad');
+    d.append(el('p',null,'Connect your Google Drive to watch your videos here.'));
+    const b=el('button','btn','Connect Google Drive');b.style.margin='16px 0 8px';b.onclick=login;d.append(b);
+    const c=el('button','btn ghost','Change Client ID');c.onclick=()=>{ls.del('cid');render();};d.append(el('br'),c);
+    const t=el('div','row soon');t.style.marginTop='22px';t.append(el('div','ic','☁'));const n=el('div','nm');n.append(el('div',null,'TeraBox'),el('small',null,'Coming soon'));t.append(n);d.append(t);
+    m.append(d);return;
+  }
+  const tb=el('div','tabs');
+  [['folders','Folders'],['all','All videos']].forEach(([k,n])=>{const b=el('button',tab===k?'on':'',n);b.onclick=()=>{tab=k;load(true);};tb.append(b);});
+  m.append(tb);
+  const cr=el('div');cr.id='crumb';m.append(cr);
+  cr.textContent=tab==='folders'?stack.map(s=>s.name).join(' / '):'Newest first';
+  const l=el('div');l.id='list';
+  items.forEach(it=>{
+    if(it.err){l.append(el('div','empty','Error: '+it.err));return;}
+    const dir=it.mimeType==='application/vnd.google-apps.folder';
+    const r=el('button','row'+(dir?'':' v'));r.append(el('div','ic',dir?'📁':'▶'));
+    const n=el('div','nm');n.append(el('div',null,it.name));if(!dir)n.append(el('small',null,mb(+it.size)));r.append(n);
+    r.onclick=()=>{if(dir){stack.push({id:it.id,name:it.name});load(true);}else play(it);};
+    l.append(r);
+  });
+  if(busy)l.append(el('div','empty','Loading…'));
+  else if(!items.length)l.append(el('div','empty','No videos here.'));
+  if(next&&!busy){const b=el('button','btn ghost','Load more');b.style.width='100%';b.onclick=()=>load(false);l.append(b);}
+  m.append(l);
+  if(tab==='folders'&&stack.length>1){const b=el('button','btn ghost','↑ Up');b.style.margin='0 12px 8px';b.onclick=()=>{stack.pop();load(true);};m.insertBefore(b,l);}
+}
+function setup(m){
+  const d=el('div','pad');
+  d.append(el('p',null,'First, make a free Google key (one time):'));
+  const ol=el('ol');
+  ['Open console.cloud.google.com and make a project.','Turn on "Google Drive API".','Set up the OAuth consent screen. Add your Gmail as a Test user.','Credentials → Create → OAuth client ID → type Android.','Package name: com.roohu.clouddrive','SHA-1: copy it from the GitHub Actions build log ("SHA1 for Google Cloud").','Open Advanced settings and turn on "Custom URI scheme".','Copy the Client ID and paste it below.'].forEach(s=>ol.append(el('li',null,s)));
+  d.append(ol);
+  const i=el('input');i.placeholder='Client ID (ends with .apps.googleusercontent.com)';d.append(i);
+  const b=el('button','btn','Save');b.onclick=()=>{const v=i.value.trim();if(!/\.apps\.googleusercontent\.com$/.test(v)){alert('This does not look like a Client ID.');return;}ls.set('cid',v);render();};d.append(b);
+  m.append(d);
+}
+$('#out').onclick=()=>{ls.del('tok');items=[];stack=[{id:'root',name:'My Drive'}];render();};
+render();if(ls.get('tok'))load(true);
+</script></body></html>
